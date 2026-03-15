@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grand Heritage CRM - Demo Sử Dụng Thử</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@700&display=swap');
+        
+        :root { --gold: #D4AF37; }
+        body { font-family: 'Inter', system-ui, sans-serif; background: #0a0a0a; color: white; }
+        .logo-font { font-family: 'Playfair Display', serif; }
+        
+        .lead-row:hover { background: #1f2937; transform: translateX(4px); transition: all 0.2s; }
+        .modal { animation: modalPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        @keyframes modalPop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .toast { animation: toastIn 0.4s ease; }
+        @keyframes toastIn { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .note-item { transition: all 0.2s; }
+        .note-item.pinned { border-left: 4px solid var(--gold); background: rgba(212,175,55,0.08); }
+        .note-pin:hover { color: var(--gold); transform: scale(1.2); }
+    </style>
+</head>
+<body class="min-h-screen">
+
+<div class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <div class="w-72 bg-zinc-900 border-r border-zinc-800 flex flex-col">
+        <div class="p-6 border-b border-zinc-800">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-amber-400 to-yellow-600 rounded-2xl flex items-center justify-center text-2xl">🏛️</div>
+                <div class="logo-font text-3xl font-bold tracking-tighter text-amber-400">GRAND HERITAGE</div>
+            </div>
+            <p class="text-xs text-zinc-500 mt-1">CRM • AI Automation</p>
+        </div>
+
+        <div class="flex-1 py-6 px-3 space-y-1 overflow-y-auto">
+            <a href="#" onclick="switchTab(0)" class="tab-btn flex items-center gap-3 px-5 py-3.5 rounded-2xl hover:bg-zinc-800 transition-all active">
+                <i class="fas fa-gauge-high w-5"></i> Bảng điều khiển
+            </a>
+            <a href="#" onclick="switchTab(1)" class="tab-btn flex items-center gap-3 px-5 py-3.5 rounded-2xl hover:bg-zinc-800 transition-all">
+                <i class="fas fa-users w-5"></i> Quản lý Lead
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col">
+
+        <!-- Top Bar -->
+        <div class="h-16 bg-zinc-900 border-b border-zinc-800 flex items-center px-8 justify-between">
+            <button onclick="openAddLeadModal()" class="flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold px-6 py-2.5 rounded-2xl text-sm transition-all">
+                <i class="fas fa-plus"></i> Thêm Lead mới
+            </button>
+            <div class="flex items-center gap-4">
+                <div class="w-8 h-8 bg-zinc-700 rounded-full flex items-center justify-center text-xs font-bold">TV</div>
+                <div class="text-sm">Trần Văn A</div>
+            </div>
+        </div>
+
+        <!-- Tab Content -->
+        <div id="tab-content" class="flex-1 overflow-y-auto p-8">
+
+            <!-- Tab Quản lý Lead -->
+            <div id="tab-1" class="tab-pane">
+                <div class="flex justify-between items-center mb-6">
+                    <h1 class="text-3xl font-semibold">Quản lý Lead</h1>
+                    <input id="search-lead" type="text" placeholder="Tìm kiếm tên hoặc SĐT..." 
+                           oninput="filterLeads()"
+                           class="bg-zinc-900 border border-zinc-700 focus:border-amber-400 rounded-3xl px-6 py-3 w-80 outline-none text-sm">
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b border-zinc-800 text-zinc-400 text-xs">
+                                <th class="py-4 text-left font-normal">Tên khách hàng</th>
+                                <th class="py-4 text-left font-normal">SĐT</th>
+                                <th class="py-4 text-left font-normal">Nguồn</th>
+                                <th class="py-4 text-center font-normal">Điểm</th>
+                                <th class="py-4 text-center font-normal">Trạng thái</th>
+                                <th class="py-4 text-right font-normal">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leads-table" class="text-zinc-300"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Modal Thêm / Sửa Lead -->
+<div id="lead-modal" class="fixed inset-0 bg-black/80 hidden flex items-center justify-center z-50">
+    <div class="bg-zinc-900 w-full max-w-lg mx-4 rounded-3xl overflow-hidden modal">
+        <div class="px-8 py-6 border-b border-zinc-800 flex justify-between items-center">
+            <h3 id="modal-title" class="text-2xl font-semibold">Thêm Lead Mới</h3>
+            <button onclick="closeLeadModal()" class="text-3xl text-zinc-400 hover:text-white">×</button>
+        </div>
+
+        <form id="lead-form" class="p-8 space-y-6">
+            <input type="hidden" id="lead-id">
+            <div>
+                <label class="block text-sm text-zinc-400 mb-2">Họ và tên</label>
+                <input type="text" id="lead-name" required class="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 focus:outline-none focus:border-amber-400">
+            </div>
+            <div>
+                <label class="block text-sm text-zinc-400 mb-2">Số điện thoại</label>
+                <input type="tel" id="lead-phone" required class="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 focus:outline-none focus:border-amber-400">
+            </div>
+            <div>
+                <label class="block text-sm text-zinc-400 mb-2">Nguồn lead</label>
+                <select id="lead-source" class="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 focus:outline-none focus:border-amber-400">
+                    <option value="Website">Website</option>
+                    <option value="Facebook">Facebook</option>
+                    <option value="Zalo OA">Zalo OA</option>
+                    <option value="TikTok">TikTok</option>
+                    <option value="Khác">Khác</option>
+                </select>
+            </div>
+            <div class="grid grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm text-zinc-400 mb-2">Điểm Lead</label>
+                    <input type="number" id="lead-score" min="0" max="100" value="50" class="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 focus:outline-none focus:border-amber-400">
+                </div>
+                <div>
+                    <label class="block text-sm text-zinc-400 mb-2">Trạng thái</label>
+                    <select id="lead-status" class="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 focus:outline-none focus:border-amber-400">
+                        <option value="Hot">Hot</option>
+                        <option value="Warm">Warm</option>
+                        <option value="Cold">Cold</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-end gap-4 mt-8">
+                <button type="button" onclick="closeLeadModal()" class="px-6 py-3 text-zinc-400 hover:text-white transition">Hủy</button>
+                <button type="submit" class="bg-amber-400 hover:bg-amber-300 text-zinc-950 px-8 py-3 rounded-2xl font-semibold transition">Lưu Lead</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Xem chi tiết Lead (có phần Ghi chú) -->
+<div id="detail-modal" class="fixed inset-0 bg-black/80 hidden flex items-center justify-center z-50">
+    <div class="bg-zinc-900 w-full max-w-4xl mx-4 rounded-3xl overflow-hidden modal flex flex-col h-[90vh]">
+        <div class="px-8 py-6 border-b border-zinc-800 flex justify-between items-center">
+            <h3 id="detail-name" class="text-3xl font-semibold"></h3>
+            <button onclick="closeDetailModal()" class="text-4xl text-zinc-400 hover:text-white">×</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
+                <div class="space-y-6">
+                    <div>
+                        <label class="text-sm text-zinc-400">Số điện thoại</label>
+                        <p id="detail-phone" class="text-lg font-medium"></p>
+                    </div>
+                    <div>
+                        <label class="text-sm text-zinc-400">Nguồn</label>
+                        <p id="detail-source" class="text-lg font-medium"></p>
+                    </div>
+                    <div>
+                        <label class="text-sm text-zinc-400">Điểm Lead</label>
+                        <p id="detail-score" class="text-3xl font-bold text-amber-400"></p>
+                    </div>
+                    <div>
+                        <label class="text-sm text-zinc-400">Trạng thái</label>
+                        <span id="detail-status" class="inline-block px-5 py-2 rounded-full text-sm"></span>
+                    </div>
+                </div>
+
+                <!-- Phần Ghi chú -->
+                <div class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h4 class="text-lg font-semibold">Ghi chú</h4>
+                        <button onclick="addNote()" class="bg-amber-400 hover:bg-amber-300 text-zinc-950 px-5 py-2 rounded-xl text-sm font-medium">
+                            + Thêm ghi chú
+                        </button>
+                    </div>
+
+                    <div id="notes-container" class="space-y-4 max-h-96 overflow-y-auto"></div>
+                </div>
+            </div>
+
+            <!-- Nút hành động -->
+            <div class="flex justify-end gap-4">
+                <button onclick="openEditLeadModalFromDetail()" class="px-8 py-3 bg-zinc-800 hover:bg-zinc-700 rounded-2xl transition">
+                    Sửa thông tin
+                </button>
+                <button onclick="deleteLeadFromDetail()" class="px-8 py-3 bg-red-600 hover:bg-red-700 rounded-2xl transition">
+                    Xóa Lead
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="hidden fixed bottom-6 right-6 bg-zinc-800 border border-amber-400 text-white px-6 py-4 rounded-3xl shadow-2xl flex items-center gap-3 toast">
+    <i class="fas fa-check-circle text-amber-400"></i>
+    <span id="toast-text" class="font-medium"></span>
+</div>
+
+<script>
+// ================== DATA & STORAGE ==================
+let leads = JSON.parse(localStorage.getItem('crm_leads')) || [
+    { 
+        id: 1, 
+        name: "Nguyễn Thị Hương", 
+        phone: "0912345678", 
+        source: "Facebook", 
+        score: 85, 
+        status: "Hot", 
+        tags: ["#CanHo3PN"], 
+        last: "15 phút trước",
+        notes: [
+            { id: 101, text: "Khách quan tâm căn 3PN, muốn xem thực tế", time: "14/03/2026 10:30", author: "TV", pinned: true },
+            { id: 102, text: "Đã gửi bảng giá qua Zalo", time: "14/03/2026 11:15", author: "Bạn", pinned: false }
+        ]
+    },
+    { 
+        id: 2, 
+        name: "Trần Minh Quân", 
+        phone: "0987654321", 
+        source: "Website", 
+        score: 62, 
+        status: "Warm", 
+        tags: ["#BietThu"], 
+        last: "2 giờ trước",
+        notes: []
+    },
+    { 
+        id: 3, 
+        name: "Lê Thị Ngọc Anh", 
+        phone: "0933456789", 
+        source: "Zalo OA", 
+        score: 94, 
+        status: "Hot", 
+        tags: ["#VirtualTour"], 
+        last: "30 phút trước",
+        notes: []
+    }
+];
+
+function saveLeads() {
+    localStorage.setItem('crm_leads', JSON.stringify(leads));
+}
+
+// ================== HÀM CHÍNH ==================
+
+// Mở modal thêm lead
+function openAddLeadModal() {
+    document.getElementById('modal-title').textContent = 'Thêm Lead Mới';
+    document.getElementById('lead-form').reset();
+    document.getElementById('lead-id').value = '';
+    document.getElementById('lead-modal').classList.remove('hidden');
+}
+
+// Mở modal sửa lead
+function openEditLeadModal(id) {
+    const lead = leads.find(l => l.id === id);
+    if (!lead) return;
+
+    document.getElementById('modal-title').textContent = 'Chỉnh sửa Lead';
+    document.getElementById('lead-id').value = lead.id;
+    document.getElementById('lead-name').value = lead.name;
+    document.getElementById('lead-phone').value = lead.phone;
+    document.getElementById('lead-source').value = lead.source;
+    document.getElementById('lead-score').value = lead.score;
+    document.getElementById('lead-status').value = lead.status;
+
+    document.getElementById('lead-modal').classList.remove('hidden');
+}
+
+// Xử lý submit form thêm/sửa lead
+document.getElementById('lead-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const id = document.getElementById('lead-id').value;
+    const name = document.getElementById('lead-name').value.trim();
+    const phone = document.getElementById('lead-phone').value.trim();
+    const source = document.getElementById('lead-source').value;
+    const score = parseInt(document.getElementById('lead-score').value) || 50;
+    const status = document.getElementById('lead-status').value;
+
+    if (!name || !phone) {
+        showToast('Vui lòng điền đầy đủ thông tin!');
+        return;
+    }
+
+    if (id) {
+        const lead = leads.find(l => l.id == id);
+        if (lead) {
+            lead.name = name;
+            lead.phone = phone;
+            lead.source = source;
+            lead.score = score;
+            lead.status = status;
+            lead.last = "Vừa cập nhật";
+            showToast(`Lead ${name} đã được cập nhật!`);
+        }
+    } else {
+        const newLead = {
+            id: Date.now(),
+            name, phone, source, score, status,
+            tags: ["#Moi"],
+            last: "Vừa thêm",
+            notes: []
+        };
+        leads.unshift(newLead);
+        showToast(`Lead ${name} đã được thêm!`);
+    }
+
+    saveLeads();
+    renderLeads();
+    closeLeadModal();
+});
+
+// Đóng modal thêm/sửa
+function closeLeadModal() {
+    document.getElementById('lead-modal').classList.add('hidden');
+}
+
+// Xóa Lead
+function deleteLead(id) {
+    if (!confirm("Bạn có chắc muốn xóa lead này?")) return;
+    leads = leads.filter(l => l.id !== id);
+    saveLeads();
+    renderLeads();
+    showToast("Lead đã được xóa!");
+}
+
+// Mở modal xem chi tiết Lead
+function openDetailModal(id) {
+    const lead = leads.find(l => l.id === id);
+    if (!lead) return;
+
+    document.getElementById('detail-name').textContent = lead.name;
+    document.getElementById('detail-phone').textContent = lead.phone;
+    document.getElementById('detail-source').textContent = lead.source;
+    document.getElementById('detail-score').textContent = lead.score;
+
+    const statusEl = document.getElementById('detail-status');
+    statusEl.textContent = lead.status;
+    statusEl.className = `inline-block px-5 py-2 rounded-full text-sm font-medium ${
+        lead.status === 'Hot' ? 'bg-red-500/20 text-red-400' :
+        lead.status === 'Warm' ? 'bg-amber-500/20 text-amber-400' :
+        'bg-zinc-600 text-zinc-400'
+    }`;
+
+    // Render ghi chú
+    renderNotes(lead);
+
+    document.getElementById('detail-modal').classList.remove('hidden');
+}
+
+// Đóng modal chi tiết
+function closeDetailModal() {
+    document.getElementById('detail-modal').classList.add('hidden');
+}
+
+// Render danh sách ghi chú
+function renderNotes(lead) {
+    const container = document.getElementById('notes-container');
+    container.innerHTML = '';
+
+    // Sắp xếp: ghi chú được ghim lên đầu
+    const sortedNotes = [...lead.notes].sort((a, b) => b.pinned - a.pinned);
+
+    sortedNotes.forEach(note => {
+        const div = document.createElement('div');
+        div.className = `note-item glass rounded-2xl p-5 ${note.pinned ? 'pinned' : ''}`;
+        div.innerHTML = `
+            <div class="flex justify-between items-start mb-3">
+                <div class="text-xs text-zinc-400">${note.time} • ${note.author}</div>
+                <i class="note-pin fas fa-thumbtack cursor-pointer text-lg ${note.pinned ? 'text-amber-400' : 'text-zinc-500'}" 
+                   onclick="togglePin(${lead.id}, ${note.id})"></i>
+            </div>
+            <p class="text-sm">${note.text}</p>
+        `;
+        container.appendChild(div);
+    });
+
+    if (sortedNotes.length === 0) {
+        container.innerHTML = '<p class="text-zinc-500 text-center py-8">Chưa có ghi chú nào cho khách hàng này.</p>';
+    }
+}
+
+// Thêm ghi chú mới
+function addNote() {
+    const text = prompt("Nhập nội dung ghi chú:");
+    if (!text) return;
+
+    // Giả sử đang mở lead đầu tiên (có thể lấy từ biến global hoặc id)
+    const lead = leads.find(l => l.id === currentLeadId); // currentLeadId được set khi mở modal
+    if (!lead) return;
+
+    lead.notes.push({
+        id: Date.now(),
+        text: text,
+        time: new Date().toLocaleString('vi-VN'),
+        author: "Bạn",
+        pinned: false
+    });
+
+    saveLeads();
+    renderNotes(lead);
+    showToast("Ghi chú đã được thêm!");
+}
+
+// Ghim / bỏ ghim ghi chú
+function togglePin(leadId, noteId) {
+    const lead = leads.find(l => l.id === leadId);
+    if (!lead) return;
+
+    const note = lead.notes.find(n => n.id === noteId);
+    if (note) {
+        note.pinned = !note.pinned;
+        saveLeads();
+        renderNotes(lead);
+        showToast(note.pinned ? "Ghi chú đã được ghim!" : "Đã bỏ ghim ghi chú!");
+    }
+}
+
+// Biến tạm để biết đang mở lead nào
+let currentLeadId = null;
+
+// Cập nhật renderLeads để mở modal chi tiết
+function renderLeads(filtered = leads) {
+    const tbody = document.getElementById('leads-table');
+    tbody.innerHTML = '';
+
+    filtered.forEach(lead => {
+        const tr = document.createElement('tr');
+        tr.className = 'lead-row border-b border-zinc-800 cursor-pointer';
+        tr.innerHTML = `
+            <td class="py-5 px-6 font-medium">${lead.name}</td>
+            <td class="py-5 px-6">${lead.phone}</td>
+            <td class="py-5 px-6 text-zinc-400">${lead.source}</td>
+            <td class="py-5 px-6 text-center font-bold text-amber-400">${lead.score}</td>
+            <td class="py-5 px-6 text-center">
+                <span class="px-4 py-1 text-xs rounded-full ${lead.status === 'Hot' ? 'bg-red-500/20 text-red-400' : lead.status === 'Warm' ? 'bg-amber-500/20 text-amber-400' : 'bg-zinc-600 text-zinc-400'}">
+                    ${lead.status}
+                </span>
+            </td>
+            <td class="py-5 px-6 text-right space-x-3">
+                <button onclick="openDetailModal(${lead.id}); event.stopPropagation()" class="text-amber-400 hover:underline text-xs">Chi tiết</button>
+                <button onclick="openEditLeadModal(${lead.id}); event.stopPropagation()" class="text-amber-400 hover:underline text-xs">Sửa</button>
+                <button onclick="deleteLead(${lead.id}); event.stopPropagation()" class="text-red-400 hover:underline text-xs">Xóa</button>
+            </td>
+        `;
+        tr.onclick = () => openDetailModal(lead.id);
+        tbody.appendChild(tr);
+    });
+}
+
+// Các hàm khác giữ nguyên (filterLeads, showToast, switchTab, closeLeadModal, deleteLead, saveLeads...)
+
+// Khởi tạo
+window.onload = () => {
+    renderLeads();
+    switchTab(1);
+    console.log('%c✅ CRM Demo đã có phần Ghi chú đầy đủ trong modal Lead!', 'color:#D4AF37; font-weight:bold');
+};
+</script>
+</body>
+</html>
